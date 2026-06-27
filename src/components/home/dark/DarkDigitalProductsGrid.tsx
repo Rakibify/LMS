@@ -22,7 +22,7 @@ export default function DarkDigitalProductsGrid({ products, title, subtitle }: P
           <div>
             <h2 className="text-2xl md:text-3xl font-bold text-foreground relative inline-block">
               {title || (lang === 'bn' ? 'ডিজিটাল প্রোডাক্টস' : 'Digital Products')}
-              <span className="absolute -bottom-[17px] left-0 w-full h-1 bg-gradient-to-r from-primary to-transparent rounded-full"></span>
+              <span className="absolute -bottom-1 left-0 w-full h-1 bg-gradient-to-r from-primary to-transparent rounded-full"></span>
             </h2>
             <p className="text-muted-foreground text-sm mt-1">
               {subtitle || (lang === 'bn' ? 'ক্যারিয়ার ও ব্যবসার জন্য প্রয়োজনীয় ডিজিটাল টুলস' : 'Essential digital tools for career and business')}

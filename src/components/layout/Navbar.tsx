@@ -323,7 +323,7 @@ const Navbar = () => {
             <div className="flex items-center gap-1.5 sm:gap-3 xl:gap-4 flex-shrink-0 ml-auto">
               
               <button
-                onClick={() => setSearchOpen(!searchOpen)}
+                onClick={() => setMobileOpen(true)}
                 className="xl:hidden flex items-center justify-center w-9 h-9 sm:w-10 sm:h-10 rounded-full text-muted-foreground hover:text-foreground bg-secondary/50 dark:text-slate-300 dark:hover:text-white dark:bg-[#1e293b] transition-colors"
               >
                 <Search className="w-4 h-4 sm:w-5 sm:h-5" />
@@ -348,7 +348,7 @@ const Navbar = () => {
 
               <button
                 onClick={toggleDarkMode}
-                className="hidden xl:flex items-center w-12 h-6 rounded-full bg-secondary/80 dark:bg-[#1e293b] border border-border/50 dark:border-[#334155] relative transition-colors"
+                className="flex items-center w-11 h-6 sm:w-12 rounded-full bg-secondary/80 dark:bg-[#1e293b] border border-border/50 dark:border-[#334155] relative transition-colors"
                 title="Toggle Theme"
               >
                 <div className={`absolute top-[1px] w-[20px] h-[20px] rounded-full flex items-center justify-center transition-all duration-300 ${darkMode ? 'translate-x-[24px] bg-[#0ea5e9]' : 'translate-x-[2px] bg-white dark:bg-slate-400 border border-border dark:border-0'}`}>

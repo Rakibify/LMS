@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
-import { useParams, Link } from 'react-router-dom';
+import { useParams, Link, useNavigate } from 'react-router-dom';
+import RelatedCourses from '@/components/RelatedCourses';
 import MainLayout from '@/components/layout/MainLayout';
 import SeoHead from '@/components/SeoHead';
 import { useLanguage } from '@/contexts/LanguageContext';
@@ -18,12 +19,14 @@ const DEFAULT_SECTIONS_ORDER = ['description', 'outcomes', 'requirements', 'audi
 
 const CourseDetail = () => {
  const { slug } = useParams<{ slug: string }>();
+ const navigate = useNavigate();
  const { lang } = useLanguage();
  const { data: course, isLoading: loadingCourse } = useCourse(slug || '');
  const { data: curriculum, isLoading: loadingCurriculum } = useCourseCurriculum(course?.id || '');
  
  const [orderOpen, setOrderOpen] = useState(false);
  const [videoOpen, setVideoOpen] = useState(false);
+ const [isDescExpanded, setIsDescExpanded] = useState(false);
  const [expandedModules, setExpandedModules] = useState<Record<string, boolean>>({});
  const { user } = useAuth();
  const { addToCart } = useCart();
@@ -143,75 +146,99 @@ const CourseDetail = () => {
  
  const renderSection = (section: string) => {
  switch (section) {
- case 'description':
+ case 'description': {
  if (!course.description) return null;
+ const isLongDesc = course.description.length > 500;
  return (
  <div key="description" className="mb-12">
  <h2 className="text-2xl font-bold text-foreground mb-6 flex items-center gap-3">
  <div className="w-1 h-8 bg-gradient-to-b from-purple-500 to-blue-500 rounded-full"></div>
  Course Description
  </h2>
- <div className="prose prose-sm sm:prose-base max-w-none text-muted-foreground/90 leading-relaxed" dangerouslySetInnerHTML={{ __html: course.description }} />
+ <div className={`prose prose-sm sm:prose-base max-w-none text-muted-foreground/90 dark:prose-invert leading-relaxed transition-all duration-300 relative ${isLongDesc && !isDescExpanded ? 'max-h-[300px] overflow-hidden' : ''}`}>
+ <div dangerouslySetInnerHTML={{ __html: course.description }} />
+ {isLongDesc && !isDescExpanded && (
+ <div className="absolute bottom-0 left-0 right-0 h-32 bg-gradient-to-t from-background to-transparent pointer-events-none" />
+ )}
+ </div>
+ {isLongDesc && (
+ <button 
+ onClick={() => setIsDescExpanded(!isDescExpanded)} 
+ className="mt-4 font-bold text-primary hover:text-primary/80 transition-colors flex items-center gap-1"
+ >
+ {isDescExpanded ? 'See less' : 'See more'} <ChevronDown className={`w-4 h-4 transition-transform duration-300 ${isDescExpanded ? 'rotate-180' : ''}`} />
+ </button>
+ )}
  </div>
  );
+ }
  
- case 'outcomes':
- if (!course.learning_outcomes || course.learning_outcomes.length === 0) return null;
+ case 'outcomes': {
+ const validOutcomes = course.learning_outcomes?.filter((i: string) => i && i.trim() !== '') || [];
+ if (validOutcomes.length === 0) return null;
  return (
  <div key="outcomes" className="mb-12">
  <h2 className="text-2xl font-bold text-foreground mb-6 flex items-center gap-3">
  <div className="w-1 h-8 bg-gradient-to-b from-purple-500 to-blue-500 rounded-full"></div>
  What you'll learn
  </h2>
- <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-4 bg-secondary/10 p-6 sm:p-8 rounded-2xl border border-border/40">
- {course.learning_outcomes.map((item: string, idx: number) => (
+ <div className="bg-secondary/20 border border-border/40 p-6 sm:p-8 rounded-2xl">
+ <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-4">
+ {validOutcomes.map((item: string, idx: number) => (
  <div key={idx} className="flex items-start gap-3">
- <div className="w-6 h-6 rounded-full bg-primary/10 flex items-center justify-center shrink-0 mt-0.5 border border-primary/20">
- <CheckCircle2 className="w-3.5 h-3.5 text-primary" />
- </div>
- <span className="text-sm text-foreground/80 font-medium leading-relaxed">{item}</span>
+ <CheckCircle2 className="w-5 h-5 text-emerald-500 shrink-0 mt-0.5" />
+ <span className="text-[15px] text-foreground/80 leading-relaxed">{item}</span>
  </div>
  ))}
  </div>
  </div>
+ </div>
  );
+ }
 
- case 'requirements':
- if (!course.requirements || course.requirements.length === 0) return null;
+ case 'requirements': {
+ const validReqs = course.requirements?.filter((i: string) => i && i.trim() !== '') || [];
+ if (validReqs.length === 0) return null;
  return (
  <div key="requirements" className="mb-12">
  <h2 className="text-2xl font-bold text-foreground mb-6 flex items-center gap-3">
  <div className="w-1 h-8 bg-gradient-to-b from-purple-500 to-blue-500 rounded-full"></div>
  Requirements
  </h2>
- <ul className="space-y-3 bg-secondary/10 p-6 sm:p-8 rounded-2xl border border-border/40">
- {course.requirements.map((item: string, idx: number) => (
- <li key={idx} className="flex items-center gap-3 text-muted-foreground/90 text-sm font-medium">
- <div className="w-2 h-2 rounded-full bg-primary shrink-0 shadow-[0_0_8px_rgba(168,85,247,0.8)]"></div>
+ <div className="bg-card border border-border/40 shadow-sm rounded-2xl overflow-hidden">
+ <ul className="divide-y divide-border/20">
+ {validReqs.map((item: string, idx: number) => (
+ <li key={idx} className="flex items-center gap-4 p-4 sm:px-6 hover:bg-secondary/10 transition-colors text-[15px] text-foreground/80">
+ <div className="w-1.5 h-1.5 rounded-full bg-foreground/40 shrink-0"></div>
  {item}
  </li>
  ))}
  </ul>
  </div>
+ </div>
  );
+ }
 
- case 'audience':
- if (!course.target_audience || course.target_audience.length === 0) return null;
+ case 'audience': {
+ const validAudience = course.target_audience?.filter((i: string) => i && i.trim() !== '') || [];
+ if (validAudience.length === 0) return null;
  return (
  <div key="audience" className="mb-12">
  <h2 className="text-2xl font-bold text-foreground mb-6 flex items-center gap-3">
  <div className="w-1 h-8 bg-gradient-to-b from-purple-500 to-blue-500 rounded-full"></div>
  Who this course is for:
  </h2>
- <div className="flex flex-wrap gap-3">
- {course.target_audience.map((item: string, idx: number) => (
- <div key={idx} className="px-5 py-2.5 rounded-full border border-border/50 bg-secondary/20 text-sm text-foreground/80 font-medium hover:bg-secondary/40 transition-colors cursor-default">
+ <div className="flex flex-wrap gap-2.5">
+ {validAudience.map((item: string, idx: number) => (
+ <div key={idx} className="flex items-center gap-2 px-4 py-2 rounded-xl border border-border/60 bg-card hover:border-primary/50 hover:bg-primary/5 transition-all text-sm font-medium text-foreground/80">
+ <Users className="w-4 h-4 text-primary" />
  {item}
  </div>
  ))}
  </div>
  </div>
  );
+ }
 
  case 'curriculum':
  return (
@@ -458,6 +485,50 @@ const CourseDetail = () => {
  const lastTwoWords = titleWords.length >= 2 ? titleWords.slice(-2).join(' ') : '';
  const firstWords = titleWords.length >= 2 ? titleWords.slice(0, -2).join(' ') : course.title;
 
+ const courseMetaBlock = (
+  <div className="space-y-6 mt-8">
+    {/* Social Proof Avatars */}
+    {studentCount && studentCount > 0 ? (
+      <div className="flex items-center gap-4 pt-2">
+        <div className="flex -space-x-3">
+          <img className="w-10 h-10 rounded-full border-2 border-background" src="https://i.pravatar.cc/100?img=1" alt="Student" />
+          {studentCount > 1 && <img className="w-10 h-10 rounded-full border-2 border-background" src="https://i.pravatar.cc/100?img=2" alt="Student" />}
+          {studentCount > 2 && <img className="w-10 h-10 rounded-full border-2 border-background" src="https://i.pravatar.cc/100?img=3" alt="Student" />}
+          {studentCount > 3 && <img className="w-10 h-10 rounded-full border-2 border-background" src="https://i.pravatar.cc/100?img=4" alt="Student" />}
+          {studentCount > 4 && (
+            <div className="w-10 h-10 rounded-full border-2 border-background bg-primary flex items-center justify-center text-xs font-bold text-white shadow-sm">
+              +{studentCount > 1000 ? (studentCount / 1000).toFixed(1) + 'k' : studentCount - 4}
+            </div>
+          )}
+        </div>
+        <div className="text-sm font-medium text-foreground">
+          <span className="font-bold text-primary">{studentCount.toLocaleString()}</span> Student{studentCount > 1 ? 's' : ''} Enrolled
+        </div>
+      </div>
+    ) : null}
+
+    {/* 2x2 Statistics Grid */}
+    <div className="grid grid-cols-2 gap-3 sm:gap-4 pt-6 border-t border-border/20">
+      <div className="bg-secondary/40 backdrop-blur-md border border-border/50 rounded-2xl p-3 sm:p-4 flex flex-col sm:flex-row items-start sm:items-center gap-3">
+        <div className="w-10 h-10 rounded-full bg-blue-500/10 flex items-center justify-center text-blue-500 shrink-0"><Clock className="w-5 h-5" /></div>
+        <div><div className="text-[11px] text-muted-foreground font-medium uppercase tracking-wider">Duration</div><div className="font-bold text-foreground text-sm">{course.duration_text || 'Self-paced'}</div></div>
+      </div>
+      <div className="bg-secondary/40 backdrop-blur-md border border-border/50 rounded-2xl p-3 sm:p-4 flex flex-col sm:flex-row items-start sm:items-center gap-3">
+        <div className="w-10 h-10 rounded-full bg-purple-500/10 flex items-center justify-center text-purple-500 shrink-0"><PlayCircle className="w-5 h-5" /></div>
+        <div><div className="text-[11px] text-muted-foreground font-medium uppercase tracking-wider">Lessons</div><div className="font-bold text-foreground text-sm">{totalLessons} Videos</div></div>
+      </div>
+      <div className="bg-secondary/40 backdrop-blur-md border border-border/50 rounded-2xl p-3 sm:p-4 flex flex-col sm:flex-row items-start sm:items-center gap-3">
+        <div className="w-10 h-10 rounded-full bg-emerald-500/10 flex items-center justify-center text-emerald-500 shrink-0"><CheckCircle2 className="w-5 h-5" /></div>
+        <div><div className="text-[11px] text-muted-foreground font-medium uppercase tracking-wider">Modules</div><div className="font-bold text-foreground text-sm">{curriculum?.length || 0} Modules</div></div>
+      </div>
+      <div className="bg-secondary/40 backdrop-blur-md border border-border/50 rounded-2xl p-3 sm:p-4 flex flex-col sm:flex-row items-start sm:items-center gap-3">
+        <div className="w-10 h-10 rounded-full bg-orange-500/10 flex items-center justify-center text-orange-500 shrink-0"><Award className="w-5 h-5" /></div>
+        <div><div className="text-[11px] text-muted-foreground font-medium uppercase tracking-wider">Certificate</div><div className="font-bold text-foreground text-sm">{course.certificate_enabled ? 'Included' : 'None'}</div></div>
+      </div>
+    </div>
+  </div>
+);
+
  return (
  <MainLayout>
  <SeoHead 
@@ -522,19 +593,7 @@ const CourseDetail = () => {
  )}
  </div>
  
- <div className="flex items-center gap-4 pt-4">
- <div className="w-14 h-14 rounded-full bg-secondary overflow-hidden flex items-center justify-center font-bold text-foreground shrink-0 border-2 border-primary/20 shadow-sm">
- {course.instructor?.photo_url ? (
- <img src={course.instructor.photo_url} alt={course.instructor?.name || course.instructor_name || 'I'} className="w-full h-full object-cover" />
- ) : (
- (course.instructor?.name || course.instructor_name || 'I').charAt(0)
- )}
- </div>
- <div>
- <div className="text-xs text-muted-foreground font-medium mb-1 tracking-wide uppercase">Created by</div>
- <div className="text-base font-bold text-foreground">{course.instructor?.name || course.instructor_name || 'Expert Instructor'}</div>
- </div>
- </div>
+ <div className="hidden lg:block">{courseMetaBlock}</div>
  </div>
  
  {/* Hero Video Preview */}
@@ -566,32 +625,9 @@ const CourseDetail = () => {
  </div>
  </div>
  </div>
+ <div className="block lg:hidden mt-8">{courseMetaBlock}</div>
 
- {/* Highlights Bar */}
- <div className="bg-background border-y border-border/20 py-6 relative z-20 shadow-sm">
- <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8">
- <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-6 lg:gap-4 divide-y lg:divide-y-0 lg:divide-x divide-border/20">
- {[
- { icon: Target, title: 'One-Time Payment', sub: 'No Monthly Fees' },
- { icon: ShieldCheck, title: 'Lifetime Access', sub: 'Full lifetime access' },
- { icon: Rocket, title: 'Practical Training', sub: 'Hands-on projects' },
- { icon: MonitorSmartphone, title: 'HD Video Lessons', sub: 'On-demand videos' },
- { icon: Award, title: 'Certificate', sub: 'Of completion' },
- { icon: HelpCircle, title: 'Support', sub: '24/7 Support' },
- ].map((feature, i) => (
- <div key={i} className={`flex flex-col items-center justify-center text-center ${i !== 0 ? 'lg:pl-4' : ''} pt-4 lg:pt-0 group`}>
- <div className="w-12 h-12 rounded-2xl bg-primary/10 flex items-center justify-center mb-4 text-primary transition-all duration-300 group-hover:bg-primary group-hover:text-white border border-primary/20">
- <feature.icon className="w-6 h-6" />
- </div>
- <h4 className="font-bold text-sm text-foreground mb-1">{feature.title}</h4>
- <p className="text-xs text-muted-foreground/80 font-medium">{feature.sub}</p>
- </div>
- ))}
- </div>
- </div>
- </div>
-
- <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-16">
+ <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-16 pb-32 xl:pb-16">
  <div className="flex flex-col-reverse xl:flex-row gap-12 items-start relative">
  
  {/* Main Content Area (Left) */}
@@ -742,27 +778,7 @@ const CourseDetail = () => {
  </div>
  </div>
 
- {/* Payment Methods */}
- <div className="bg-card border border-border/50 rounded-3xl p-6 shadow-xl">
- <h4 className="font-bold text-foreground text-sm mb-4">Payment Methods</h4>
- <div className="flex flex-wrap gap-2 sm:gap-3 items-center justify-start">
- <div className="px-3 sm:px-4 py-2 bg-white rounded-lg flex items-center justify-center font-bold text-pink-600 text-sm shadow-sm border border-border/10">bKash</div>
- <div className="px-3 sm:px-4 py-2 bg-white rounded-lg flex items-center justify-center font-bold text-orange-500 text-sm shadow-sm border border-border/10">Nagad</div>
- <div className="px-3 sm:px-4 py-2 bg-white rounded-lg flex items-center justify-center font-bold text-purple-700 text-sm shadow-sm border border-border/10">Rocket</div>
- <div className="px-3 sm:px-4 py-2 bg-white rounded-lg flex items-center justify-center font-bold text-blue-600 text-sm shadow-sm border border-border/10">Upay</div>
- </div>
- </div>
 
- {/* Bottom Guarantee */}
- <div className="bg-gradient-to-br from-card to-secondary/30 border border-border/50 rounded-3xl p-6 flex items-start gap-4 sm:gap-5 shadow-xl">
- <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-blue-500/10 text-blue-600 flex items-center justify-center shrink-0 border border-blue-500/20 shadow-sm ">
- <ShieldCheck className="w-6 h-6 sm:w-7 sm:h-7" />
- </div>
- <div className="pt-1">
- <h4 className="font-bold text-foreground text-sm sm:text-base mb-1.5">100% Money Back Guarantee</h4>
- <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed font-medium">কোর্সটি ভালো না লাগলে ৩০ দিনের মধ্যে রিফান্ড পাবেন!</p>
- </div>
- </div>
 
  </div>
 
@@ -803,6 +819,45 @@ const CourseDetail = () => {
  </DialogContent>
  </Dialog>
  )}
+
+ {/* Mobile Sticky Bottom Enroll Bar */}
+ <div className="fixed bottom-0 left-0 right-0 z-50 bg-card/90 backdrop-blur-xl border-t border-border/50 p-4 shadow-[0_-10px_40px_rgba(0,0,0,0.1)] xl:hidden pb-safe animate-in slide-in-from-bottom-full duration-500">
+ <div className="flex items-center justify-between gap-4 max-w-[1400px] mx-auto">
+ <div className="flex-1 min-w-0">
+ {isEnrolled ? (
+ <div className="text-sm font-bold text-emerald-500 mb-0.5">Enrolled</div>
+ ) : (
+ <div className="text-sm text-muted-foreground font-medium mb-0.5">{course.is_free ? 'Free Course' : 'One-time payment'}</div>
+ )}
+ <div className="font-bold text-foreground text-lg truncate">
+ {isEnrolled ? 'Continue Learning' : (course.is_free ? 'Free' : (
+ <div className="flex items-center gap-2">
+ <span>৳{course.discount_price || course.price}</span>
+ {course.discount_price && course.price && (
+ <span className="text-sm text-muted-foreground line-through font-normal">৳{course.price}</span>
+ )}
+ </div>
+ ))}
+ </div>
+ </div>
+ 
+ <Button 
+ className="h-12 px-8 rounded-full shadow-lg shadow-primary/25 shrink-0 text-base font-bold"
+ onClick={() => {
+ if (isEnrolled) {
+ navigate(`/course/${course.id}/learn`);
+ } else {
+ setOrderOpen(true);
+ }
+ }}
+ >
+ {isEnrolled ? 'Continue' : 'Enroll Now'}
+ </Button>
+ </div>
+ </div>
+
+ <RelatedCourses currentCourseId={course.id} categoryId={course.category_id} />
+
  </MainLayout>
  );
 };

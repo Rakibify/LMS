@@ -114,13 +114,6 @@ const Courses = () => {
     setExpandedSections(prev => ({ ...prev, [section]: !prev[section] }));
   };
 
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      setPriceRange(localPriceRange);
-    }, 800);
-    return () => clearTimeout(timer);
-  }, [localPriceRange]);
-
   const categories = ['All', 'Artificial Intelligence', 'Graphic Design', 'Digital Marketing'];
   const types = ['All', 'Pre-Recorded', 'Live Workshop', 'Offline Workshop', 'Live Batch', 'Bootcamp Training', 'Mentorship Program'];
   const professions = ['All', 'Developer', 'Student', 'Service Holder', 'Entrepreneur'];
@@ -232,19 +225,19 @@ const Courses = () => {
         {expandedSections.price && (
           <div className="px-4 pb-4 space-y-4">
             <div className="flex gap-2">
-              <Button variant="outline" size="sm" className="flex-1" onClick={() => setLocalPriceRange([0, 0])}>Free</Button>
-              <Button variant="outline" size="sm" className="flex-1" onClick={() => setLocalPriceRange([1, 50000])}>Paid</Button>
+              <Button variant="outline" size="sm" className="flex-1" onClick={() => { setLocalPriceRange([0, 0]); setPriceRange([0, 0]); }}>Free</Button>
+              <Button variant="outline" size="sm" className="flex-1" onClick={() => { setLocalPriceRange([1, 50000]); setPriceRange([1, 50000]); }}>Paid</Button>
             </div>
-            <Slider value={localPriceRange} onValueChange={(val) => setLocalPriceRange(val as [number, number])} min={0} max={50000} step={100} className="mt-4" />
+            <Slider value={localPriceRange} onValueChange={(val) => setLocalPriceRange(val as [number, number])} onValueCommit={(val) => setPriceRange(val as [number, number])} min={0} max={50000} step={100} className="mt-4" />
             <div className="flex items-center justify-between gap-2 text-sm mt-4">
               <div className="flex items-center bg-secondary/50 rounded-md px-2 py-1.5 flex-1">
                 <span className="text-muted-foreground mr-1">৳</span>
-                <input type="number" value={localPriceRange[0]} onChange={(e) => setLocalPriceRange([Number(e.target.value), localPriceRange[1]])} className="bg-transparent border-none outline-none w-full text-foreground" />
+                <input type="number" value={localPriceRange[0]} onChange={(e) => { const v = [Number(e.target.value), localPriceRange[1]] as [number, number]; setLocalPriceRange(v); setPriceRange(v); }} className="bg-transparent border-none outline-none w-full text-foreground" />
               </div>
-              <span className="text-muted-foreground">To</span>
+              <span className="text-muted-foreground">-</span>
               <div className="flex items-center bg-secondary/50 rounded-md px-2 py-1.5 flex-1">
                 <span className="text-muted-foreground mr-1">৳</span>
-                <input type="number" value={localPriceRange[1]} onChange={(e) => setLocalPriceRange([localPriceRange[0], Number(e.target.value)])} className="bg-transparent border-none outline-none w-full text-foreground" />
+                <input type="number" value={localPriceRange[1]} onChange={(e) => { const v = [localPriceRange[0], Number(e.target.value)] as [number, number]; setLocalPriceRange(v); setPriceRange(v); }} className="bg-transparent border-none outline-none w-full text-foreground" />
               </div>
             </div>
           </div>

@@ -23,6 +23,7 @@ const Shop = () => {
   const [selectedCat, setSelectedCat] = useState(initialCat);
   const [search, setSearch] = useState('');
   const [priceRange, setPriceRange] = useState<[number, number]>([0, 5000]);
+  const [localPriceRange, setLocalPriceRange] = useState<[number, number]>([0, 5000]);
   const [minRating, setMinRating] = useState(0);
   const [sortBy, setSortBy] = useState<SortOption>('default');
   const [mobileFilterOpen, setMobileFilterOpen] = useState(false);
@@ -83,7 +84,7 @@ const Shop = () => {
   }, [allProducts, selectedCat, search, priceRange, minRating, sortBy]);
 
   const clearFilters = () => {
-    setSelectedCat('All'); setSearch(''); setPriceRange([0, 5000]); setMinRating(0); setSortBy('default'); setVisibleCount(9);
+    setSelectedCat('All'); setSearch(''); setPriceRange([0, 5000]); setLocalPriceRange([0, 5000]); setMinRating(0); setSortBy('default'); setVisibleCount(9);
   };
 
   useEffect(() => { setVisibleCount(9); }, [selectedCat, search, priceRange, minRating, sortBy]);
@@ -122,11 +123,11 @@ const Shop = () => {
         </button>
         {expandedSections.price && (
           <div className="px-4 pb-4 space-y-4">
-            <Slider value={priceRange} onValueChange={(val) => setPriceRange(val as [number, number])} min={0} max={5000} step={50} className="mt-2" />
+            <Slider value={localPriceRange} onValueChange={(val) => setLocalPriceRange(val as [number, number])} onValueCommit={(val) => setPriceRange(val as [number, number])} min={0} max={5000} step={50} className="mt-2" />
             <div className="flex items-center justify-between text-xs text-muted-foreground">
-              <span className="bg-secondary/50 rounded-lg px-3 py-1.5 font-medium text-foreground">{formatPrice(priceRange[0])}</span>
+              <span className="bg-secondary/50 rounded-lg px-3 py-1.5 font-medium text-foreground">{formatPrice(localPriceRange[0])}</span>
               <span>—</span>
-              <span className="bg-secondary/50 rounded-lg px-3 py-1.5 font-medium text-foreground">{formatPrice(priceRange[1])}</span>
+              <span className="bg-secondary/50 rounded-lg px-3 py-1.5 font-medium text-foreground">{formatPrice(localPriceRange[1])}</span>
             </div>
             <div className="grid grid-cols-2 gap-1.5">
               {[
@@ -135,7 +136,7 @@ const Shop = () => {
                 { label: lang === 'bn' ? '১০০০+' : '1000+', range: [1000, 5000] as [number, number] },
                 { label: lang === 'bn' ? 'সব' : 'All', range: [0, 5000] as [number, number] },
               ].map((item) => (
-                <button key={item.label} onClick={() => setPriceRange(item.range)}
+                <button key={item.label} onClick={() => { setPriceRange(item.range); setLocalPriceRange(item.range); }}
                   className={`text-xs px-2 py-1.5 rounded-lg transition-all ${priceRange[0] === item.range[0] && priceRange[1] === item.range[1] ? 'bg-primary/15 text-primary font-medium' : 'bg-secondary/50 text-muted-foreground hover:text-foreground'}`}>
                   {item.label}
                 </button>
@@ -256,9 +257,9 @@ const Shop = () => {
                   </span>
                 )}
                 {(priceRange[0] > 0 || priceRange[1] < 5000) && (
-                  <span className="inline-flex items-center gap-1 px-3 py-1 text-xs rounded-full bg-primary/15 text-primary">
+                  <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-secondary/80 text-foreground text-xs font-medium border border-border/50">
                     {formatPrice(priceRange[0])} - {formatPrice(priceRange[1])}
-                    <button onClick={() => setPriceRange([0, 5000])}><X className="w-3 h-3" /></button>
+                    <button onClick={() => { setPriceRange([0, 5000]); setLocalPriceRange([0, 5000]); }}><X className="w-3 h-3" /></button>
                   </span>
                 )}
                 {minRating > 0 && (
