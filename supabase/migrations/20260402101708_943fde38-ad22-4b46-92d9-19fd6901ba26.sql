@@ -1,0 +1,1 @@
+CREATE POLICY "Public can read seo settings" ON public.site_settings FOR SELECT USING (key = 'seo_settings');
